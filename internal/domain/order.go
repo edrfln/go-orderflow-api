@@ -76,7 +76,7 @@ type OrderEvent struct {
 	ID        int64           `json:"id"`
 	OrderID   int64           `json:"order_id"`
 	EventType string          `json:"event_type"`
-	Payload   json.RawMessage `json:"payload,omitempty"`
+	Payload   json.RawMessage `json:"payload,omitempty" swaggertype:"object"`
 	CreatedAt time.Time       `json:"created_at"`
 }
 

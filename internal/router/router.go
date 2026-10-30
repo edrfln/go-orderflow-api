@@ -9,6 +9,8 @@ import (
 	"github.com/rosa/go-orderflow-api/internal/domain"
 	"github.com/rosa/go-orderflow-api/internal/handler"
 	"github.com/rosa/go-orderflow-api/internal/middleware"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 // Deps are the handlers and helpers the router needs.
@@ -18,6 +20,7 @@ type Deps struct {
 	Auth     *handler.AuthHandler
 	Products *handler.ProductHandler
 	Orders   *handler.OrderHandler
+	Health   *handler.HealthHandler
 }
 
 // New builds the Gin engine.
@@ -26,7 +29,10 @@ func New(d Deps) *gin.Engine {
 	r := gin.New()
 	r.Use(middleware.Recovery(d.Logger), middleware.RequestLogger(d.Logger))
 
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
 	v1 := r.Group("/api/v1")
+	v1.GET("/health", d.Health.Get)
 	v1.POST("/auth/register", d.Auth.Register)
 	v1.POST("/auth/login", d.Auth.Login)
 

@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	_ "github.com/rosa/go-orderflow-api/docs"
 	"github.com/rosa/go-orderflow-api/internal/auth"
 	"github.com/rosa/go-orderflow-api/internal/config"
 	"github.com/rosa/go-orderflow-api/internal/handler"
@@ -20,6 +22,15 @@ import (
 	"github.com/rosa/go-orderflow-api/internal/service"
 )
 
+// @title			OrderFlow API
+// @version		1.0
+// @description	Order management REST API: JWT auth, products, transactional orders and a background worker.
+// @BasePath		/api/v1
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in							header
+// @name						Authorization
+// @description				Type "Bearer " followed by the access token from /auth/login.
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -48,6 +59,9 @@ func main() {
 
 	productSvc := service.NewProductService(postgres.NewProductRepository(pool))
 
+	rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr})
+	defer rdb.Close()
+
 	jobs := queue.NewClient(cfg.RedisAddr)
 	defer jobs.Close()
 	orderSvc := service.NewOrderService(postgres.NewOrderRepository(pool), jobs, logger)
@@ -58,6 +72,10 @@ func main() {
 		Auth:     handler.NewAuthHandler(authSvc),
 		Products: handler.NewProductHandler(productSvc),
 		Orders:   handler.NewOrderHandler(orderSvc),
+		Health: handler.NewHealthHandler(map[string]handler.Checker{
+			"database": pool.Ping,
+			"redis":    func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
+		}),
 	})
 
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: engine, ReadHeaderTimeout: 10 * time.Second}

@@ -40,6 +40,16 @@ type TokenResponse struct {
 }
 
 // Register handles POST /auth/register.
+//
+//	@Summary	Register a customer account
+//	@Tags		auth
+//	@Accept	json
+//	@Produce	json
+//	@Param		body	body	RegisterRequest	true	"Request body"
+//	@Success	201	{object} UserEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	409	{object}	httpx.ErrorBody
+//	@Router		/auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -55,6 +65,16 @@ func (h *AuthHandler) Register(c *gin.Context) {
 }
 
 // Login handles POST /auth/login.
+//
+//	@Summary	Log in and get a JWT access token
+//	@Tags		auth
+//	@Accept	json
+//	@Produce	json
+//	@Param		body	body	LoginRequest	true	"Request body"
+//	@Success	200	{object} TokenEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Router		/auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -70,6 +90,14 @@ func (h *AuthHandler) Login(c *gin.Context) {
 }
 
 // Me handles GET /me.
+//
+//	@Summary	Current user profile
+//	@Tags		auth
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Success	200	{object} UserEnvelope
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Router		/me [get]
 func (h *AuthHandler) Me(c *gin.Context) {
 	cl, ok := middleware.ClaimsFrom(c)
 	if !ok {

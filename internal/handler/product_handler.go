@@ -54,6 +54,17 @@ func ParsePage(c *gin.Context) (page, limit int) {
 }
 
 // List handles GET /products.
+//
+//	@Summary	List products
+//	@Tags		products
+//	@Produce	json
+//	@Param		page	query	int	false	"Page number (default 1)"
+//	@Param		limit	query	int	false	"Page size (default 20, max 100)"
+//	@Param		q	query	string	false	"Search by name (case-insensitive)"
+//	@Param		sort	query	string	false	"price_asc or price_desc"
+//	@Success	200	{object} ProductListEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Router		/products [get]
 func (h *ProductHandler) List(c *gin.Context) {
 	page, limit := ParsePage(c)
 	items, total, err := h.svc.List(c.Request.Context(), domain.ProductFilter{
@@ -67,6 +78,15 @@ func (h *ProductHandler) List(c *gin.Context) {
 }
 
 // Get handles GET /products/:id.
+//
+//	@Summary	Get a product
+//	@Tags		products
+//	@Produce	json
+//	@Param		id	path	int	true	"ID"
+//	@Success	200	{object} ProductEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/products/{id} [get]
 func (h *ProductHandler) Get(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {
@@ -81,6 +101,18 @@ func (h *ProductHandler) Get(c *gin.Context) {
 }
 
 // Create handles POST /products.
+//
+//	@Summary	Create a product (admin)
+//	@Tags		products
+//	@Accept	json
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		body	body	ProductRequest	true	"Request body"
+//	@Success	201	{object} ProductEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Router		/products [post]
 func (h *ProductHandler) Create(c *gin.Context) {
 	var req ProductRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -96,6 +128,20 @@ func (h *ProductHandler) Create(c *gin.Context) {
 }
 
 // Update handles PUT /products/:id.
+//
+//	@Summary	Update a product (admin)
+//	@Tags		products
+//	@Accept	json
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		body	body	ProductRequest	true	"Request body"
+//	@Param		id	path	int	true	"ID"
+//	@Success	200	{object} ProductEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/products/{id} [put]
 func (h *ProductHandler) Update(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {
@@ -115,6 +161,18 @@ func (h *ProductHandler) Update(c *gin.Context) {
 }
 
 // Delete handles DELETE /products/:id.
+//
+//	@Summary	Soft-delete a product (admin)
+//	@Tags		products
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		id	path	int	true	"ID"
+//	@Success	204
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/products/{id} [delete]
 func (h *ProductHandler) Delete(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {

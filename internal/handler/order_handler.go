@@ -41,6 +41,21 @@ func userID(c *gin.Context) (int64, bool) {
 }
 
 // Place handles POST /orders.
+//
+//	@Summary	Place an order
+//	@Tags		orders
+//	@Description	Checks and reduces stock in one transaction and snapshots prices. Returns 409 OUT_OF_STOCK if any item lacks stock.
+//	@Accept	json
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		body	body	PlaceOrderRequest	true	"Request body"
+//	@Success	201	{object} OrderEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Failure	409	{object}	httpx.ErrorBody
+//	@Router		/orders [post]
 func (h *OrderHandler) Place(c *gin.Context) {
 	uid, ok := userID(c)
 	if !ok {
@@ -64,6 +79,17 @@ func (h *OrderHandler) Place(c *gin.Context) {
 }
 
 // ListMine handles GET /orders.
+//
+//	@Summary	List my orders
+//	@Tags		orders
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		page	query	int	false	"Page number (default 1)"
+//	@Param		limit	query	int	false	"Page size (default 20, max 100)"
+//	@Success	200	{object} OrderListEnvelope
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Router		/orders [get]
 func (h *OrderHandler) ListMine(c *gin.Context) {
 	uid, ok := userID(c)
 	if !ok {
@@ -79,6 +105,18 @@ func (h *OrderHandler) ListMine(c *gin.Context) {
 }
 
 // Get handles GET /orders/:id.
+//
+//	@Summary	Get my order with items and events
+//	@Tags		orders
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		id	path	int	true	"ID"
+//	@Success	200	{object} OrderEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/orders/{id} [get]
 func (h *OrderHandler) Get(c *gin.Context) {
 	uid, ok := userID(c)
 	if !ok {
@@ -97,6 +135,20 @@ func (h *OrderHandler) Get(c *gin.Context) {
 }
 
 // Cancel handles POST /orders/:id/cancel.
+//
+//	@Summary	Cancel my pending order
+//	@Tags		orders
+//	@Description	Only pending orders can be cancelled. Stock is restored.
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		id	path	int	true	"ID"
+//	@Success	200	{object} OrderEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Failure	409	{object}	httpx.ErrorBody
+//	@Router		/orders/{id}/cancel [post]
 func (h *OrderHandler) Cancel(c *gin.Context) {
 	uid, ok := userID(c)
 	if !ok {
@@ -115,6 +167,19 @@ func (h *OrderHandler) Cancel(c *gin.Context) {
 }
 
 // AdminList handles GET /admin/orders.
+//
+//	@Summary	List all orders (admin)
+//	@Tags		admin
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		page	query	int	false	"Page number (default 1)"
+//	@Param		limit	query	int	false	"Page size (default 20, max 100)"
+//	@Param		status	query	string	false	"Filter: pending, paid, shipped, completed, cancelled"
+//	@Success	200	{object} OrderListEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Router		/admin/orders [get]
 func (h *OrderHandler) AdminList(c *gin.Context) {
 	page, limit := ParsePage(c)
 	items, total, err := h.svc.ListAll(c.Request.Context(), c.Query("status"), limit, (page-1)*limit)
@@ -126,6 +191,22 @@ func (h *OrderHandler) AdminList(c *gin.Context) {
 }
 
 // AdminUpdateStatus handles PATCH /admin/orders/:id/status.
+//
+//	@Summary	Change an order's status (admin)
+//	@Tags		admin
+//	@Description	Allowed: pending→paid|cancelled, paid→shipped|cancelled, shipped→completed. Cancelling restores stock.
+//	@Accept	json
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		body	body	UpdateStatusRequest	true	"Request body"
+//	@Param		id	path	int	true	"ID"
+//	@Success	200	{object} OrderEnvelope
+//	@Failure	400	{object}	httpx.ErrorBody
+//	@Failure	401	{object}	httpx.ErrorBody
+//	@Failure	403	{object}	httpx.ErrorBody
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Failure	409	{object}	httpx.ErrorBody
+//	@Router		/admin/orders/{id}/status [patch]
 func (h *OrderHandler) AdminUpdateStatus(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {

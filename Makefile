@@ -2,7 +2,7 @@ include .env.example
 -include .env
 export
 
-.PHONY: dev-up dev-down sqlc migrate-up migrate-down test swag build run-api run-worker
+.PHONY: dev-up dev-down sqlc migrate-up migrate-down seed test swag build run-api run-worker
 
 dev-up:
 	docker compose up -d postgres redis
@@ -19,11 +19,14 @@ migrate-up:
 migrate-down:
 	migrate -path db/migrations -database "$(DATABASE_URL)" down 1
 
+seed:
+	docker compose exec -T postgres psql -U orderflow -d orderflow -v ON_ERROR_STOP=1 < db/seeds/seed.sql
+
 test:
 	go test ./... -race -count=1
 
 swag:
-	swag init -g cmd/api/main.go -o docs
+	swag init -g cmd/api/main.go -o docs --parseInternal
 
 build:
 	go build -o bin/api ./cmd/api
