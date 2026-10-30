@@ -3,8 +3,10 @@ package httpx
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -62,4 +64,26 @@ func BindError(c *gin.Context, err error) {
 		return
 	}
 	c.AbortWithStatusJSON(http.StatusBadRequest, ErrorBody{Error: ErrorDetail{Code: "BAD_REQUEST", Message: "malformed request body"}})
+}
+
+// PageMeta describes a paginated result.
+type PageMeta struct {
+	Page  int   `json:"page"`
+	Limit int   `json:"limit"`
+	Total int64 `json:"total"`
+}
+
+// RespondPage writes {"data": [...], "meta": {...}}.
+func RespondPage(c *gin.Context, data any, meta PageMeta) {
+	c.JSON(http.StatusOK, gin.H{"data": data, "meta": meta})
+}
+
+// ParseID reads the :id path parameter; on failure it writes a 400 and returns false.
+func ParseID(c *gin.Context) (int64, bool) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		Fail(c, fmt.Errorf("%w: invalid id", domain.ErrValidation))
+		return 0, false
+	}
+	return id, true
 }

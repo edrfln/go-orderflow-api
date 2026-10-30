@@ -41,10 +41,13 @@ func main() {
 	tokens := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTExpiry)
 	authSvc := service.NewAuthService(postgres.NewUserRepository(pool), tokens)
 
+	productSvc := service.NewProductService(postgres.NewProductRepository(pool))
+
 	engine := router.New(router.Deps{
-		Logger: logger,
-		Tokens: tokens,
-		Auth:   handler.NewAuthHandler(authSvc),
+		Logger:   logger,
+		Tokens:   tokens,
+		Auth:     handler.NewAuthHandler(authSvc),
+		Products: handler.NewProductHandler(productSvc),
 	})
 
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: engine, ReadHeaderTimeout: 10 * time.Second}

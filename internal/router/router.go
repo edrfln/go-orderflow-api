@@ -13,9 +13,10 @@ import (
 
 // Deps are the handlers and helpers the router needs.
 type Deps struct {
-	Logger *slog.Logger
-	Tokens *auth.TokenManager
-	Auth   *handler.AuthHandler
+	Logger   *slog.Logger
+	Tokens   *auth.TokenManager
+	Auth     *handler.AuthHandler
+	Products *handler.ProductHandler
 }
 
 // New builds the Gin engine.
@@ -28,7 +29,15 @@ func New(d Deps) *gin.Engine {
 	v1.POST("/auth/register", d.Auth.Register)
 	v1.POST("/auth/login", d.Auth.Login)
 
+	v1.GET("/products", d.Products.List)
+	v1.GET("/products/:id", d.Products.Get)
+
 	authed := v1.Group("", middleware.Auth(d.Tokens))
 	authed.GET("/me", middleware.RequireRole(domain.RoleCustomer, domain.RoleAdmin), d.Auth.Me)
+
+	admin := authed.Group("", middleware.RequireRole(domain.RoleAdmin))
+	admin.POST("/products", d.Products.Create)
+	admin.PUT("/products/:id", d.Products.Update)
+	admin.DELETE("/products/:id", d.Products.Delete)
 	return r
 }
