@@ -1,0 +1,34 @@
+// Package router wires HTTP routes, middleware and handlers.
+package router
+
+import (
+	"log/slog"
+
+	"github.com/gin-gonic/gin"
+	"github.com/rosa/go-orderflow-api/internal/auth"
+	"github.com/rosa/go-orderflow-api/internal/domain"
+	"github.com/rosa/go-orderflow-api/internal/handler"
+	"github.com/rosa/go-orderflow-api/internal/middleware"
+)
+
+// Deps are the handlers and helpers the router needs.
+type Deps struct {
+	Logger *slog.Logger
+	Tokens *auth.TokenManager
+	Auth   *handler.AuthHandler
+}
+
+// New builds the Gin engine.
+func New(d Deps) *gin.Engine {
+	gin.SetMode(gin.ReleaseMode)
+	r := gin.New()
+	r.Use(middleware.Recovery(d.Logger), middleware.RequestLogger(d.Logger))
+
+	v1 := r.Group("/api/v1")
+	v1.POST("/auth/register", d.Auth.Register)
+	v1.POST("/auth/login", d.Auth.Login)
+
+	authed := v1.Group("", middleware.Auth(d.Tokens))
+	authed.GET("/me", middleware.RequireRole(domain.RoleCustomer, domain.RoleAdmin), d.Auth.Me)
+	return r
+}
