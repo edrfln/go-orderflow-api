@@ -23,3 +23,29 @@ type ProductRepository interface {
 	Update(ctx context.Context, p *domain.Product) error
 	SoftDelete(ctx context.Context, id int64) error
 }
+
+// OrderTx is the set of operations available inside one database transaction.
+type OrderTx interface {
+	// DeductStock atomically reduces stock. It returns the product (for its current price),
+	// a *domain.OutOfStockError when stock is insufficient, or domain.ErrNotFound.
+	DeductStock(ctx context.Context, productID int64, qty int32) (*domain.Product, error)
+	RestoreStock(ctx context.Context, productID int64, qty int32) error
+	// CreateOrder inserts the order and its items, filling IDs and timestamps.
+	CreateOrder(ctx context.Context, o *domain.Order) error
+	// GetOrderForUpdate locks and returns the order with its items, or domain.ErrNotFound.
+	GetOrderForUpdate(ctx context.Context, id int64) (*domain.Order, error)
+	UpdateStatus(ctx context.Context, id int64, status domain.OrderStatus) error
+	AddEvent(ctx context.Context, orderID int64, eventType string, payload any) error
+}
+
+// OrderRepository persists orders.
+type OrderRepository interface {
+	// InTx runs fn in a transaction; it commits if fn returns nil and rolls back otherwise.
+	InTx(ctx context.Context, fn func(tx OrderTx) error) error
+	// Get returns an order with its items and events, or domain.ErrNotFound.
+	Get(ctx context.Context, id int64) (*domain.Order, error)
+	// ListByUser returns a user's orders (without items) and the total count.
+	ListByUser(ctx context.Context, userID int64, limit, offset int) ([]domain.Order, int64, error)
+	// ListAll returns all orders, optionally filtered by status ("" = any), and the total count.
+	ListAll(ctx context.Context, status string, limit, offset int) ([]domain.Order, int64, error)
+}

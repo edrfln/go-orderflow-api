@@ -43,11 +43,14 @@ func main() {
 
 	productSvc := service.NewProductService(postgres.NewProductRepository(pool))
 
+	orderSvc := service.NewOrderService(postgres.NewOrderRepository(pool), service.NopPublisher{}, logger)
+
 	engine := router.New(router.Deps{
 		Logger:   logger,
 		Tokens:   tokens,
 		Auth:     handler.NewAuthHandler(authSvc),
 		Products: handler.NewProductHandler(productSvc),
+		Orders:   handler.NewOrderHandler(orderSvc),
 	})
 
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: engine, ReadHeaderTimeout: 10 * time.Second}

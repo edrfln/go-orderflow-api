@@ -50,6 +50,8 @@ func Fail(c *gin.Context, err error) {
 		status, code, msg = http.StatusForbidden, "FORBIDDEN", err.Error()
 	case errors.Is(err, domain.ErrOutOfStock):
 		status, code, msg = http.StatusConflict, "OUT_OF_STOCK", err.Error()
+	case errors.Is(err, domain.ErrInvalidTransition):
+		status, code, msg = http.StatusConflict, "INVALID_STATUS_TRANSITION", err.Error()
 	default:
 		slog.Error("unhandled error", "error", err, "path", c.FullPath())
 	}

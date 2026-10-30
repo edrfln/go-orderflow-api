@@ -17,6 +17,7 @@ type Deps struct {
 	Tokens   *auth.TokenManager
 	Auth     *handler.AuthHandler
 	Products *handler.ProductHandler
+	Orders   *handler.OrderHandler
 }
 
 // New builds the Gin engine.
@@ -35,9 +36,17 @@ func New(d Deps) *gin.Engine {
 	authed := v1.Group("", middleware.Auth(d.Tokens))
 	authed.GET("/me", middleware.RequireRole(domain.RoleCustomer, domain.RoleAdmin), d.Auth.Me)
 
+	customer := authed.Group("", middleware.RequireRole(domain.RoleCustomer))
+	customer.POST("/orders", d.Orders.Place)
+	customer.GET("/orders", d.Orders.ListMine)
+	customer.GET("/orders/:id", d.Orders.Get)
+	customer.POST("/orders/:id/cancel", d.Orders.Cancel)
+
 	admin := authed.Group("", middleware.RequireRole(domain.RoleAdmin))
 	admin.POST("/products", d.Products.Create)
 	admin.PUT("/products/:id", d.Products.Update)
 	admin.DELETE("/products/:id", d.Products.Delete)
+	admin.GET("/admin/orders", d.Orders.AdminList)
+	admin.PATCH("/admin/orders/:id/status", d.Orders.AdminUpdateStatus)
 	return r
 }

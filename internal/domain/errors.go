@@ -11,4 +11,5 @@ var (
 	ErrForbidden          = errors.New("insufficient permissions")
 	ErrValidation         = errors.New("validation failed")
 	ErrOutOfStock         = errors.New("insufficient stock")
+	ErrInvalidTransition  = errors.New("invalid order status transition")
 )
