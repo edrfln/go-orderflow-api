@@ -1,7 +1,8 @@
 // Package integration holds tests that run against a real PostgreSQL database.
 //
-// Set TEST_DATABASE_URL to a database with migrations applied (e.g. the docker compose one);
-// the tests are skipped otherwise. They create their own rows and clean up after themselves.
+// If TEST_DATABASE_URL is set, it uses that database.
+// Otherwise, it spins up an ephemeral PostgreSQL container via testcontainers-go
+// and applies the initial schema migration.
 package integration
 
 import (
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -20,7 +22,51 @@ import (
 	"github.com/rosa/go-orderflow-api/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/testcontainers/testcontainers-go"
+	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 )
+
+var sharedDatabaseURL string
+
+func TestMain(m *testing.M) {
+	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
+		sharedDatabaseURL = url
+		os.Exit(m.Run())
+	}
+
+	ctx := context.Background()
+	initScript, err := filepath.Abs(filepath.Join("..", "..", "db", "migrations", "000001_init_schema.up.sql"))
+	if err != nil {
+		fmt.Printf("failed to resolve init script: %v\n", err)
+		os.Exit(1)
+	}
+
+	pgContainer, err := tcpostgres.Run(ctx,
+		"postgres:16-alpine",
+		tcpostgres.WithDatabase("orderflow_test"),
+		tcpostgres.WithUsername("orderflow"),
+		tcpostgres.WithPassword("orderflow"),
+		tcpostgres.WithInitScripts(initScript),
+		tcpostgres.BasicWaitStrategies(),
+	)
+	if err != nil {
+		fmt.Printf("failed to start postgres testcontainer: %v\n", err)
+		os.Exit(1)
+	}
+
+	connStr, err := pgContainer.ConnectionString(ctx, "sslmode=disable")
+	if err != nil {
+		fmt.Printf("failed to get connection string: %v\n", err)
+		_ = testcontainers.TerminateContainer(pgContainer)
+		os.Exit(1)
+	}
+	sharedDatabaseURL = connStr
+
+	code := m.Run()
+
+	_ = testcontainers.TerminateContainer(pgContainer)
+	os.Exit(code)
+}
 
 type env struct {
 	pool     *pgxpool.Pool
@@ -31,12 +77,11 @@ type env struct {
 
 func setup(t *testing.T) *env {
 	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
+	if sharedDatabaseURL == "" {
+		t.Skip("database URL is not available")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := pgxpool.New(ctx, sharedDatabaseURL)
 	require.NoError(t, err)
 
 	var uid int64
