@@ -34,6 +34,30 @@ func (q *Queries) CreateOrderEvent(ctx context.Context, arg CreateOrderEventPara
 	return i, err
 }
 
+const createOrderEventOnce = `-- name: CreateOrderEventOnce :execrows
+INSERT INTO order_events (order_id, event_type, payload)
+SELECT $1::bigint, $2::text, $3::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM order_events
+  WHERE order_id = $1::bigint AND event_type = $2::text
+)
+`
+
+type CreateOrderEventOnceParams struct {
+	OrderID   int64  `json:"order_id"`
+	EventType string `json:"event_type"`
+	Payload   []byte `json:"payload"`
+}
+
+// Idempotent insert: does nothing if the order already has an event of this type.
+func (q *Queries) CreateOrderEventOnce(ctx context.Context, arg CreateOrderEventOnceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createOrderEventOnce, arg.OrderID, arg.EventType, arg.Payload)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listOrderEventsByOrderID = `-- name: ListOrderEventsByOrderID :many
 SELECT id, order_id, event_type, payload, created_at FROM order_events WHERE order_id = $1 ORDER BY id
 `

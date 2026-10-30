@@ -14,6 +14,7 @@ import (
 	"github.com/rosa/go-orderflow-api/internal/auth"
 	"github.com/rosa/go-orderflow-api/internal/config"
 	"github.com/rosa/go-orderflow-api/internal/handler"
+	"github.com/rosa/go-orderflow-api/internal/queue"
 	"github.com/rosa/go-orderflow-api/internal/repository/postgres"
 	"github.com/rosa/go-orderflow-api/internal/router"
 	"github.com/rosa/go-orderflow-api/internal/service"
@@ -23,6 +24,10 @@ func main() {
 	cfg, err := config.Load()
 	if err != nil {
 		slog.Error("load config", "error", err)
+		os.Exit(1)
+	}
+	if err := cfg.ValidateAPI(); err != nil {
+		slog.Error("invalid config", "error", err)
 		os.Exit(1)
 	}
 	logger := cfg.NewLogger()
@@ -43,7 +48,9 @@ func main() {
 
 	productSvc := service.NewProductService(postgres.NewProductRepository(pool))
 
-	orderSvc := service.NewOrderService(postgres.NewOrderRepository(pool), service.NopPublisher{}, logger)
+	jobs := queue.NewClient(cfg.RedisAddr)
+	defer jobs.Close()
+	orderSvc := service.NewOrderService(postgres.NewOrderRepository(pool), jobs, logger)
 
 	engine := router.New(router.Deps{
 		Logger:   logger,

@@ -192,3 +192,16 @@ func toItems(rows []sqlc.OrderItem) []domain.OrderItem {
 	}
 	return out
 }
+
+// RecordEventOnce implements repository.OrderEventRecorder.
+func (r *OrderRepository) RecordEventOnce(ctx context.Context, orderID int64, eventType string, payload any) (bool, error) {
+	var raw []byte
+	if payload != nil {
+		var err error
+		if raw, err = json.Marshal(payload); err != nil {
+			return false, err
+		}
+	}
+	n, err := r.q.CreateOrderEventOnce(ctx, sqlc.CreateOrderEventOnceParams{OrderID: orderID, EventType: eventType, Payload: raw})
+	return n > 0, err
+}

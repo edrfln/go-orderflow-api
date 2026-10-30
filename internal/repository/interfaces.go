@@ -49,3 +49,10 @@ type OrderRepository interface {
 	// ListAll returns all orders, optionally filtered by status ("" = any), and the total count.
 	ListAll(ctx context.Context, status string, limit, offset int) ([]domain.Order, int64, error)
 }
+
+// OrderEventRecorder records order events outside of an order transaction.
+type OrderEventRecorder interface {
+	// RecordEventOnce stores the event unless the order already has one of that type.
+	// It reports whether a new event was written.
+	RecordEventOnce(ctx context.Context, orderID int64, eventType string, payload any) (bool, error)
+}

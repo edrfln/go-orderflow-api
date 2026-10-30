@@ -47,10 +47,15 @@ func Load() (*Config, error) {
 	if cfg.DatabaseURL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")
 	}
-	if len(cfg.JWTSecret) < 16 {
-		return nil, fmt.Errorf("JWT_SECRET is required (min 16 chars)")
-	}
 	return cfg, nil
+}
+
+// ValidateAPI checks settings only the HTTP API needs (the worker does not use JWT).
+func (c *Config) ValidateAPI() error {
+	if len(c.JWTSecret) < 16 {
+		return fmt.Errorf("JWT_SECRET is required (min 16 chars)")
+	}
+	return nil
 }
 
 // NewLogger builds a slog.Logger according to the config.
